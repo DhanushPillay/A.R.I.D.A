@@ -87,20 +87,20 @@ the user asks for detail."""
 
         greetings = ["hi", "hello", "hey", "howdy", "greetings"]
         if any(g in message_lower for g in greetings):
-            return "Hello, sir! How may I assist you today?"
+            return "Hey! What's up? Need anything?"
 
         if "how are you" in message_lower:
-            return "I'm running at optimal efficiency, sir. How can I help?"
+            return "I'm doing great! What's on your mind?"
 
         if "who are you" in message_lower or "what are you" in message_lower:
             return (
-                "I am A.R.I.D.A - Advanced Reasoning & Intelligent Digital Assistant. "
-                "I'm designed to help you with various tasks. To enable AI chat features, "
-                "please set your GROQ_API_KEY in the .env file."
+                "I'm A.R.I.D.A — your personal AI assistant. "
+                "I can chat, play music, search the web, and a bunch more. "
+                "To unlock my full brain, add a free Groq API key to .env"
             )
 
         return (
             "I'd love to help with that! To enable AI responses, "
             "please add your free Groq API key to the .env file.\n\n"
-            "Get your free key at: https://console.groq.com"
+            "Grab one free at: https://console.groq.com"
         )
