@@ -23,6 +23,23 @@ WEBSITES = {
     "openai": "https://www.openai.com",
     "claude": "https://claude.ai",
     "gemini": "https://gemini.google.com",
+    "perplexity": "https://www.perplexity.ai",
+    "midjourney": "https://www.midjourney.com",
+    "pinterest": "https://www.pinterest.com",
+    "tiktok": "https://www.tiktok.com",
+    "twitch": "https://www.twitch.tv",
+    "steam": "https://store.steampowered.com",
+    "medium": "https://medium.com",
+    "devto": "https://dev.to",
+    "hackernews": "https://news.ycombinator.com",
+    "producthunt": "https://www.producthunt.com",
+    "figma": "https://www.figma.com",
+    "canva": "https://www.canva.com",
+    "notion": "https://www.notion.so",
+    "trello": "https://trello.com",
+    "slack": "https://slack.com",
+    "zoom": "https://zoom.us",
+    "teams": "https://teams.microsoft.com",
 }
 
 
