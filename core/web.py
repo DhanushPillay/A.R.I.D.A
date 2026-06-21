@@ -50,7 +50,7 @@ class WebHandler:
         if name_lower in WEBSITES:
             url = WEBSITES[name_lower]
             webbrowser.open(url)
-            return f"Opening {name}!"
+            return f"Opening {name} for you!"
 
         if not name_lower.startswith("http"):
             url = f"https://www.{name_lower}.com"
@@ -59,7 +59,7 @@ class WebHandler:
 
         try:
             webbrowser.open(url)
-            return f"Opening {name}!"
+            return f"Opening {name} for you!"
         except Exception as e:
             return f"Error opening {name}: {str(e)}"
 
@@ -67,6 +67,6 @@ class WebHandler:
         url = f"https://www.google.com/search?q={query}"
         try:
             webbrowser.open(url)
-            return f'Searching Google for "{query}"!'
+            return f'Here you go — searching for "{query}"!'
         except Exception as e:
             return f"Error searching: {str(e)}"
