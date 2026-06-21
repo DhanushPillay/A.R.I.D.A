@@ -11,6 +11,7 @@ class Intent(Enum):
     SYSTEM_INFO = "system_info"
     MEMORY_SAVE = "memory_save"
     MEMORY_RECALL = "memory_recall"
+    COMMANDS = "commands"
     AI_CHAT = "ai_chat"
     UNKNOWN = "unknown"
 
@@ -60,6 +61,12 @@ class CommandParser:
             r"what\s+did\s+I\s+(?:say|tell|ask)",
             r"recall\s+(.+)",
             r"what\s+do\s+you\s+know\s+about\s+me",
+        ],
+        Intent.COMMANDS: [
+            r"what\s+can\s+you\s+do",
+            r"commands",
+            r"help",
+            r"options",
         ],
     }
 
