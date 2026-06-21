@@ -39,14 +39,14 @@ class MemoryHandler:
             data["facts"] = data["facts"][-MAX_MEMORY_ENTRIES:]
 
         self._save_data(data)
-        return f"Remembered: {fact}"
+        return f"Got it — I'll remember that!"
 
     def recall_facts(self) -> str:
         data = self._load_data()
         facts = data.get("facts", [])
 
         if not facts:
-            return "I don't have any memories stored yet, sir."
+            return "I don't have anything stored yet — tell me something to remember!"
 
         response = "Here's what I remember about you:\n\n"
         for i, entry in enumerate(facts[-10:], 1):
@@ -98,7 +98,7 @@ class MemoryHandler:
         ]
 
         if not matches:
-            return f"I don't have any memories related to '{query}'."
+            return f"Hmm, I don't have anything about '{query}' stored."
 
         response = f"Memories related to '{query}':\n\n"
         for entry in matches[-5:]:
@@ -108,4 +108,4 @@ class MemoryHandler:
 
     def clear_memory(self) -> str:
         self._save_data({"facts": [], "conversations": []})
-        return "Memory cleared, sir."
+        return "Memory wiped clean!"
