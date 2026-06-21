@@ -34,7 +34,7 @@ class YouTubeHandler:
                 title = video.get("title", "Unknown")
                 channel = video.get("channel", "Unknown")
                 duration = video.get("duration", "N/A")
-                response += f"{i}. {title}\n   Channel: {channel} | Duration: {duration}\n\n"
+                response += f"{i}. **{title}**\n   {channel} | {duration}\n\n"
 
             return response
 
