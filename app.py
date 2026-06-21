@@ -1,10 +1,12 @@
 import streamlit as st
 import sys
 import os
+import io
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from config import APP_NAME, APP_VERSION
+from config import APP_NAME, APP_VERSION, GROQ_API_KEY
 from core import (
     CommandParser,
     YouTubeHandler,
@@ -15,6 +17,33 @@ from core import (
     CommandListHandler,
 )
 from core.command_parser import Intent
+
+
+def transcribe_audio(audio_bytes):
+    try:
+        from groq import Groq
+        client = Groq(api_key=GROQ_API_KEY)
+        audio_file = io.BytesIO(audio_bytes)
+        audio_file.name = "recording.wav"
+        transcription = client.audio.transcriptions.create(
+            file=audio_file,
+            model="whisper-large-v3",
+        )
+        return transcription.text
+    except Exception as e:
+        st.error(f"Voice recognition error: {e}")
+        return None
+
+
+def speak_response(text):
+    try:
+        from gtts import gTTS
+        tts = gTTS(text=text, lang='en')
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".mp3") as fp:
+            tts.save(fp.name)
+            st.audio(fp.name, autoplay=True)
+    except Exception:
+        pass
 
 
 st.set_page_config(
@@ -243,10 +272,33 @@ def main():
             with st.spinner("Processing..."):
                 response = process_command(prompt)
             st.markdown(response)
+            speak_response(response)
 
         st.session_state.messages.append(
             {"role": "assistant", "content": response}
         )
+
+    st.markdown("---")
+    st.markdown("### 🎤 Or talk to me:")
+    audio = st.audio_input("Record your voice")
+    if audio:
+        with st.spinner("Listening..."):
+            audio_bytes = audio.getvalue()
+            transcribed = transcribe_audio(audio_bytes)
+            if transcribed:
+                st.session_state.messages.append({"role": "user", "content": transcribed})
+                with st.chat_message("user"):
+                    st.markdown(f"🎤 {transcribed}")
+
+                with st.chat_message("assistant"):
+                    with st.spinner("Processing..."):
+                        response = process_command(transcribed)
+                    st.markdown(response)
+                    speak_response(response)
+
+                st.session_state.messages.append(
+                    {"role": "assistant", "content": response}
+                )
 
 
 if __name__ == "__main__":
