@@ -17,7 +17,7 @@ class YouTubeHandler:
 
             webbrowser.open(url)
 
-            return f'Playing "{title}" on YouTube!'
+            return f'Playing "{title}" for you!'
 
         except Exception as e:
             return f"Error searching YouTube: {str(e)}"
