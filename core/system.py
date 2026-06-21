@@ -6,15 +6,15 @@ from datetime import datetime
 class SystemHandler:
     def get_time(self) -> str:
         now = datetime.now()
-        return now.strftime("It's %I:%M %p, sir.")
+        return f"It's {now.strftime('%I:%M %p')} right now."
 
     def get_date(self) -> str:
         now = datetime.now()
-        return now.strftime("Today is %A, %B %d, %Y.")
+        return f"Today is {now.strftime('%A, %B %d, %Y')}." 
 
     def get_datetime(self) -> str:
         now = datetime.now()
-        return now.strftime("It's %I:%M %p on %A, %B %d, %Y.")
+        return f"It's {now.strftime('%I:%M %p')} on {now.strftime('%A, %B %d, %Y')}."
 
     def get_system_info(self) -> str:
         try:
