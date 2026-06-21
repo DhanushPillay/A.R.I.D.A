@@ -12,6 +12,7 @@ from core import (
     SystemHandler,
     AIChatHandler,
     MemoryHandler,
+    CommandListHandler,
 )
 from core.command_parser import Intent
 
@@ -120,6 +121,8 @@ def init_session_state():
         st.session_state.ai_chat = AIChatHandler()
     if "memory" not in st.session_state:
         st.session_state.memory = MemoryHandler()
+    if "commands" not in st.session_state:
+        st.session_state.commands = CommandListHandler()
 
 
 def process_command(user_input: str) -> str:
@@ -152,6 +155,9 @@ def process_command(user_input: str) -> str:
         if "what do you know about me" in user_input.lower():
             return st.session_state.memory.recall_facts()
         return st.session_state.memory.search_memory(query)
+
+    elif intent == Intent.COMMANDS:
+        return st.session_state.commands.get_commands()
 
     elif intent == Intent.AI_CHAT:
         history = st.session_state.memory.get_conversation_history()
