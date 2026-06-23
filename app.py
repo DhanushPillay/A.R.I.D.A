@@ -17,6 +17,7 @@ from core import (
     CommandListHandler,
 )
 from core.command_parser import Intent
+from chat_component import chat_component
 
 
 def transcribe_audio(audio_bytes):
@@ -53,86 +54,100 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-CUSTOM_CSS = """
+st.markdown("""
 <style>
-    .stApp {
-        background: linear-gradient(135deg, #0E1117 0%, #1A1A2E 100%);
-    }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-    .main-header {
-        text-align: center;
-        padding: 1rem 0;
-        border-bottom: 1px solid #00D4FF33;
-        margin-bottom: 1rem;
-    }
+.stApp {
+    background: #0a0a0f !important;
+    font-family: 'Inter', sans-serif !important;
+}
 
-    .main-header h1 {
-        color: #00D4FF;
-        font-family: monospace;
-        font-size: 2.5rem;
-        margin: 0;
-        text-shadow: 0 0 20px #00D4FF44;
-    }
+/* Hide Streamlit defaults */
+#MainMenu, header, footer { display: none !important; }
+div[data-testid="stToolbar"] { display: none !important; }
+div[data-testid="stDecoration"] { display: none !important; }
+div[data-testid="stStatusWidget"] { display: none !important; }
+div[data-testid="stBottomBlockContainer"] { display: none !important; }
 
-    .main-header p {
-        color: #888;
-        font-family: monospace;
-        font-size: 0.9rem;
-        margin: 0.5rem 0 0 0;
-    }
+/* Full height app */
+.block-container {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    max-width: 100% !important;
+}
 
-    .stChatMessage {
-        border-radius: 10px;
-    }
+/* SIDEBAR */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0c0f14, #08090d) !important;
+    border-right: 1px solid rgba(255,255,255,0.05) !important;
+}
+section[data-testid="stSidebar"] h3 {
+    color: #00D4FF !important;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+}
+section[data-testid="stSidebar"] code {
+    background: rgba(255,255,255,0.03) !important;
+    border: 1px solid rgba(255,255,255,0.05) !important;
+    border-radius: 10px !important;
+    font-size: 0.75rem !important;
+    line-height: 1.7 !important;
+}
+section[data-testid="stSidebar"] hr {
+    border: none !important;
+    height: 1px !important;
+    background: linear-gradient(90deg, transparent, rgba(0,212,255,0.1), transparent) !important;
+}
 
-    [data-testid="stChatMessage"][aria-label="user"] {
-        background: linear-gradient(135deg, #1a1a3e 0%, #1a1a2e 100%);
-        border-left: 3px solid #00D4FF;
-    }
+/* BUTTONS */
+.stButton > button {
+    background: rgba(0,212,255,0.06) !important;
+    border: 1px solid rgba(0,212,255,0.18) !important;
+    border-radius: 10px !important;
+    color: #00D4FF !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.82rem !important;
+    transition: all 0.2s !important;
+}
+.stButton > button:hover {
+    background: rgba(0,212,255,0.14) !important;
+    border-color: rgba(0,212,255,0.35) !important;
+    box-shadow: 0 0 20px rgba(0,212,255,0.15) !important;
+}
 
-    [data-testid="stChatMessage"][aria-label="assistant"] {
-        background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
-        border-left: 3px solid #00ff88;
-    }
+/* TOGGLE */
+.stToggle > div > div > div {
+    background: rgba(255,255,255,0.06) !important;
+    border: 1px solid rgba(0,212,255,0.15) !important;
+    border-radius: 20px !important;
+}
+.stToggle > div > div > div[data-checked="true"] {
+    background: linear-gradient(135deg, #00D4FF, #0099cc) !important;
+    border-color: #00D4FF !important;
+    box-shadow: 0 0 12px rgba(0,212,255,0.4) !important;
+}
 
-    .command-tag {
-        display: inline-block;
-        background: #00D4FF22;
-        color: #00D4FF;
-        padding: 2px 8px;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-family: monospace;
-        margin-bottom: 4px;
-    }
+/* SUCCESS/ERROR */
+.stSuccess {
+    background: rgba(0,255,136,0.08) !important;
+    border: 1px solid rgba(0,255,136,0.25) !important;
+    border-radius: 10px !important;
+}
 
-    .stTextInput > div > div > input {
-        font-family: monospace;
-        background: #1A1A2E;
-        border: 1px solid #00D4FF44;
-        color: white;
-    }
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px !important; }
+::-webkit-scrollbar-track { background: transparent !important; }
+::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.15) !important; border-radius: 2px !important; }
 
-    .stTextInput > div > div > input:focus {
-        border-color: #00D4FF;
-        box-shadow: 0 0 10px #00D4FF33;
-    }
-
-    .sidebar-content {
-        font-family: monospace;
-    }
-
-    .help-item {
-        background: #1A1A2E;
-        padding: 0.5rem;
-        border-radius: 5px;
-        margin: 0.3rem 0;
-        border-left: 2px solid #00D4FF;
-        font-family: monospace;
-        font-size: 0.85rem;
-    }
+/* IFRAME container */
+.stComponentsIframe {
+    border: none !important;
+    height: 100vh !important;
+}
 </style>
-"""
+""", unsafe_allow_html=True)
 
 
 def init_session_state():
@@ -152,6 +167,8 @@ def init_session_state():
         st.session_state.memory = MemoryHandler()
     if "commands" not in st.session_state:
         st.session_state.commands = CommandListHandler()
+    if "pending_response" not in st.session_state:
+        st.session_state.pending_response = None
 
 
 def process_command(user_input: str) -> str:
@@ -161,33 +178,24 @@ def process_command(user_input: str) -> str:
     if intent == Intent.YOUTUBE:
         search_term = parser.extract_search_term(query) if query else user_input
         return st.session_state.youtube.search_and_play(search_term)
-
     elif intent == Intent.WEB_OPEN:
         return st.session_state.web.open_website(query)
-
     elif intent == Intent.WEB_SEARCH:
         return st.session_state.web.google_search(query)
-
     elif intent == Intent.TIME:
         return st.session_state.system.get_time()
-
     elif intent == Intent.DATE:
         return st.session_state.system.get_date()
-
     elif intent == Intent.SYSTEM_INFO:
         return st.session_state.system.get_system_info()
-
     elif intent == Intent.MEMORY_SAVE:
         return st.session_state.memory.save_fact(query)
-
     elif intent == Intent.MEMORY_RECALL:
         if "what do you know about me" in user_input.lower():
             return st.session_state.memory.recall_facts()
         return st.session_state.memory.search_memory(query)
-
     elif intent == Intent.COMMANDS:
         return st.session_state.commands.get_commands()
-
     elif intent == Intent.AI_CHAT:
         history = st.session_state.memory.get_conversation_history()
         response = st.session_state.ai_chat.chat(user_input, history)
@@ -200,105 +208,59 @@ def process_command(user_input: str) -> str:
 def render_sidebar():
     with st.sidebar:
         st.markdown(f"### {APP_NAME}")
-        st.markdown(f"*v{APP_VERSION}*")
+        st.markdown(f"<span style='color:rgba(255,255,255,0.3);font-size:0.75rem;'>v{APP_VERSION}</span>", unsafe_allow_html=True)
         st.markdown("---")
 
-        st.markdown("### Quick Commands")
+        st.markdown("### Commands")
         st.code(
-            """play [song name]
-open [website]
-search [query]
-what time is it
-what's the date
-system info
-remember [fact]
-what do I like""",
+            "play [song name]\nopen [website]\nsearch [query]\nwhat time is it\nwhat's the date\nsystem info\nremember [fact]\nwhat do I like",
             language=None,
         )
 
         st.markdown("---")
-        st.markdown("### Supported Sites")
-        st.markdown(
-            """- YouTube, Google, GitHub
-- Spotify, Netflix, Reddit
-- Twitter/X, Instagram
-- Stack Overflow, Wikipedia
-- Discord, Notion, ChatGPT"""
-        )
+        st.markdown("### Sites")
+        st.markdown("YouTube, Google, GitHub, Spotify, Netflix, Reddit, Twitter/X, Instagram, Stack Overflow, Wikipedia, Discord, Notion, ChatGPT")
 
         st.markdown("---")
-        st.markdown("### AI Chat")
-        st.markdown(
-            "For AI responses, add your free Groq API key to `.env` file."
-        )
-        st.markdown("[Get free API key](https://console.groq.com)")
+        st.markdown("### AI")
+        st.markdown("Add your free Groq API key to `.env`.")
+        st.markdown("[Get key](https://console.groq.com)")
 
         st.markdown("---")
-        if st.button("Clear Chat History", use_container_width=True):
+        st.markdown("### Voice")
+        voice_enabled = st.toggle("Enable Voice", value=st.session_state.get("voice_enabled", False))
+        st.session_state["voice_enabled"] = voice_enabled
+
+        st.markdown("---")
+        if st.button("Clear Chat", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
-
         if st.button("Clear Memory", use_container_width=True):
             st.session_state.memory.clear_memory()
-            st.success("Memory cleared!")
+            st.success("Done!")
             st.rerun()
 
 
 def main():
-    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     init_session_state()
     render_sidebar()
 
-    st.markdown(
-        f"""
-    <div class="main-header">
-        <h1>{APP_NAME}</h1>
-        <p>Advanced Reasoning & Intelligent Digital Assistant</p>
-    </div>
-    """,
-        unsafe_allow_html=True,
+    user_input = chat_component(
+        messages=st.session_state.messages,
+        voice_enabled=st.session_state.get("voice_enabled", False),
+        key="chat",
     )
 
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+    if user_input:
+        st.session_state.messages.append({"role": "user", "content": user_input})
 
-    if prompt := st.chat_input("Type a command..."):
-        st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
+        response = process_command(user_input)
+        st.session_state.messages.append({"role": "assistant", "content": response})
 
-        with st.chat_message("assistant"):
-            with st.spinner("Processing..."):
-                response = process_command(prompt)
-            st.markdown(response)
+        if st.session_state.get("voice_enabled", False):
             speak_response(response)
 
-        st.session_state.messages.append(
-            {"role": "assistant", "content": response}
-        )
-
-    st.markdown("---")
-    st.markdown("### 🎤 Or talk to me:")
-    audio = st.audio_input("Record your voice")
-    if audio:
-        with st.spinner("Listening..."):
-            audio_bytes = audio.getvalue()
-            transcribed = transcribe_audio(audio_bytes)
-            if transcribed:
-                st.session_state.messages.append({"role": "user", "content": transcribed})
-                with st.chat_message("user"):
-                    st.markdown(f"🎤 {transcribed}")
-
-                with st.chat_message("assistant"):
-                    with st.spinner("Processing..."):
-                        response = process_command(transcribed)
-                    st.markdown(response)
-                    speak_response(response)
-
-                st.session_state.messages.append(
-                    {"role": "assistant", "content": response}
-                )
+        st.rerun()
 
 
 if __name__ == "__main__":
