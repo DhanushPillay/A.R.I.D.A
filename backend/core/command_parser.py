@@ -5,7 +5,6 @@ from enum import Enum
 class Intent(Enum):
     YOUTUBE = "youtube"
     WEB_OPEN = "web_open"
-    WEB_SEARCH = "web_search"
     TIME = "time"
     DATE = "date"
     SYSTEM_INFO = "system_info"
@@ -27,11 +26,6 @@ class CommandParser:
             r"open\s+(.+?)(?:\s+website)?$",
             r"launch\s+(.+)",
             r"go\s+to\s+(.+)",
-        ],
-        Intent.WEB_SEARCH: [
-            r"search\s+(?:for\s+)?(.+)",
-            r"google\s+(.+)",
-            r"look\s+up\s+(.+)",
         ],
         Intent.TIME: [
             r"what(?:'s|\s+is)\s+the\s+time",
