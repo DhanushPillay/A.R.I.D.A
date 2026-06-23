@@ -5,6 +5,7 @@ from .system import SystemHandler
 from .ai_chat import AIChatHandler
 from .memory import MemoryHandler
 from .commands import CommandListHandler
+from .web_search import WebSearchHandler
 
 __all__ = [
     "CommandParser",
@@ -14,4 +15,5 @@ __all__ = [
     "AIChatHandler",
     "MemoryHandler",
     "CommandListHandler",
+    "WebSearchHandler",
 ]
