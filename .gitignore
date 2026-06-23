@@ -15,6 +15,10 @@ env/
 dist/
 build/
 
+# Node
+node_modules/
+frontend/dist/
+
 # IDE
 .vscode/
 .idea/
@@ -27,3 +31,6 @@ Thumbs.db
 
 # Memory files (user data)
 memory/*.json
+
+# Docker
+.docker/
