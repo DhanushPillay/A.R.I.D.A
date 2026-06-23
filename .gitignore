@@ -34,3 +34,6 @@ memory/*.json
 
 # Docker
 .docker/
+
+# TypeScript build info
+frontend/tsconfig.tsbuildinfo
