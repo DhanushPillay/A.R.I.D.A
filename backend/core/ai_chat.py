@@ -23,6 +23,13 @@ WHEN YOU DO SOMETHING:
 - "Done! Anything else?" instead of "How may I assist you further?"
 - "Here's what I found" instead of "The following information is provided"
 
+WHEN SEARCH RESULTS ARE PROVIDED:
+- Use the search results to answer accurately and thoroughly
+- Cite sources naturally: "According to..." or "From what I found..."
+- If search results conflict, mention the different perspectives
+- Always prefer current information from search over your training data
+- Keep the conversational tone — don't sound like you're reading a report
+
 NEVER SAY:
 - "As an AI" or "I'm an AI assistant"
 - "How may I assist you further?"
@@ -30,6 +37,10 @@ NEVER SAY:
 - "Sir" or any overly formal address
 
 Keep responses short and natural — like a quick text, not a paragraph."""
+
+    SEARCH_PROMPT = """You have been given web search results to help answer the user's question.
+Use these search results to provide an accurate, current answer. Cite sources naturally.
+If the search results don't contain enough info, say so honestly."""
 
     THINKING_KEYWORDS = [
         "think", "reason", "explain why", "how does", "what is",
@@ -50,14 +61,18 @@ Keep responses short and natural — like a quick text, not a paragraph."""
         msg_lower = message.lower()
         return any(kw in msg_lower for kw in self.THINKING_KEYWORDS)
 
-    def chat(self, message: str, history: list[dict] = None) -> str:
+    def chat(self, message: str, history: list[dict] = None, search_context: str = None) -> str:
         if not self.client:
             return self._fallback_response(message)
 
         needs_think = self._needs_thinking(message)
 
         try:
-            messages = [{"role": "system", "content": self.SYSTEM_PROMPT}]
+            system_content = self.SYSTEM_PROMPT
+            if search_context:
+                system_content += "\n\n" + self.SEARCH_PROMPT + "\n\nSEARCH RESULTS:\n" + search_context
+
+            messages = [{"role": "system", "content": system_content}]
 
             if history:
                 messages.extend(history[-10:])
