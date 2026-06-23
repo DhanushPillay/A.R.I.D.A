@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+memory/chat_history.json
+__pycache__
+*.pyc
+.venv
