@@ -19,6 +19,7 @@ from core import (
     AIChatHandler,
     MemoryHandler,
     CommandListHandler,
+    WebSearchHandler,
 )
 from core.command_parser import Intent
 
@@ -39,6 +40,7 @@ system = SystemHandler()
 ai_chat = AIChatHandler()
 memory = MemoryHandler()
 commands = CommandListHandler()
+web_search = WebSearchHandler()
 
 
 # ─── Models ───────────────────────────────────────────────
@@ -46,6 +48,7 @@ commands = CommandListHandler()
 class ChatRequest(BaseModel):
     message: str
     conversationId: str | None = None
+    searchMode: str = "auto"  # "auto", "search", "deep_research"
 
 
 class ChatAction(BaseModel):
@@ -145,6 +148,7 @@ def chat(req: ChatRequest):
     intent, query = parser.parse(req.message)
     actions = []
     conv_id = req.conversationId or ""
+    search_context = None
 
     # Auto-create conversation if none provided
     if not conv_id:
@@ -158,10 +162,6 @@ def chat(req: ChatRequest):
             actions.append(ChatAction(type="open_url", url=url))
     elif intent == Intent.WEB_OPEN:
         response, url = web.open_website(query)
-        if url:
-            actions.append(ChatAction(type="open_url", url=url))
-    elif intent == Intent.WEB_SEARCH:
-        response, url = web.google_search(query)
         if url:
             actions.append(ChatAction(type="open_url", url=url))
     elif intent == Intent.TIME:
@@ -180,8 +180,18 @@ def chat(req: ChatRequest):
     elif intent == Intent.COMMANDS:
         response = commands.get_commands()
     elif intent == Intent.AI_CHAT:
+        # Handle search modes
+        if req.searchMode == "search":
+            search_context = web_search.search_and_summarize(req.message)
+        elif req.searchMode == "deep_research":
+            search_context = web_search.deep_research(req.message)
+        elif req.searchMode == "auto":
+            # Auto-detect if query needs web search
+            if _needs_web_search(req.message):
+                search_context = web_search.search_and_summarize(req.message)
+
         history = memory.get_conversation_history(conv_id)
-        response = ai_chat.chat(req.message, history)
+        response = ai_chat.chat(req.message, history, search_context)
     else:
         response = ai_chat.chat(req.message)
 
@@ -190,6 +200,38 @@ def chat(req: ChatRequest):
     memory.save_message_to_conversation(conv_id, "assistant", response)
 
     return ChatResponse(response=response, intent=intent.value, actions=actions, conversationId=conv_id)
+
+
+def _needs_web_search(message: str) -> bool:
+    """Detect if a query likely needs current web information."""
+    msg_lower = message.lower()
+
+    # Questions that usually need current info
+    question_patterns = [
+        r"^(who|what|when|where|how|why)\s+",
+        r"current\s",
+        r"latest\s",
+        r"recent\s",
+        r"today\s",
+        r"now\s",
+        r"202[4-9]",
+        r"203[0-9]",
+    ]
+
+    for pattern in question_patterns:
+        if __import__("re").search(pattern, msg_lower):
+            return True
+
+    # Topics that change frequently
+    trending_topics = [
+        "news", "stock", "price", "weather", "score",
+        "election", "president", "release", "update",
+        "launch", "event", "happening", "trending",
+    ]
+    if any(topic in msg_lower for topic in trending_topics):
+        return True
+
+    return False
 
 
 # ─── Commands & Memory ───────────────────────────────────
