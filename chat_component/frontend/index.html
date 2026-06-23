@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A.R.I.D.A Chat</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #0a0a0f;
+  color: rgba(255,255,255,0.9);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.bg-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(128px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-orb-1 {
+  width: 600px; height: 600px;
+  top: -200px; left: -100px;
+  background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%);
+}
+
+.bg-orb-2 {
+  width: 500px; height: 500px;
+  top: -150px; right: -100px;
+  background: radial-gradient(circle, rgba(59,130,246,0.1) 0%, transparent 70%);
+}
+
+.bg-orb-3 {
+  width: 400px; height: 400px;
+  bottom: -100px; left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 70%);
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 720px;
+  height: 100%;
+  padding: 0 24px;
+}
+
+.header {
+  text-align: center;
+  padding-top: 8vh;
+  margin-bottom: 2rem;
+  flex-shrink: 0;
+}
+
+.header h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.4) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-line {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+  margin: 0.8rem 0;
+}
+
+.header p {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.35);
+}
+
+.chat-area {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  padding-bottom: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.chat-area::-webkit-scrollbar { width: 4px; }
+.chat-area::-webkit-scrollbar-track { background: transparent; }
+.chat-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.message {
+  display: flex;
+  gap: 10px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.message.user { justify-content: flex-end; }
+
+.msg-avatar {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.message.user .msg-avatar { background: rgba(0,212,255,0.15); color: #00D4FF; }
+.message.assistant .msg-avatar { background: rgba(139,92,246,0.15); color: #a78bfa; }
+
+.msg-content {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.message.user .msg-content {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.88);
+}
+
+.message.assistant .msg-content {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.75);
+}
+
+.input-wrapper {
+  width: 100%;
+  flex-shrink: 0;
+  padding-bottom: 8px;
+}
+
+.input-box {
+  position: relative;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 18px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-box:focus-within {
+  border-color: rgba(139,92,246,0.4);
+  box-shadow: 0 4px 32px rgba(139,92,246,0.1), 0 0 0 2px rgba(139,92,246,0.15);
+}
+
+.input-box textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: rgba(255,255,255,0.9);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+  padding: 16px 18px 8px;
+  resize: none;
+  line-height: 1.5;
+  max-height: 120px;
+  min-height: 24px;
+}
+
+.input-box textarea::placeholder {
+  color: rgba(255,255,255,0.25);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 10px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolbar-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,0.35);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+
+.toolbar-btn:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); }
+
+.send-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.5);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: not-allowed;
+  transition: all 0.2s;
+}
+
+.send-btn.active {
+  background: rgba(255,255,255,0.95);
+  color: #0a0a0f;
+  cursor: pointer;
+}
+
+.send-btn.active:hover {
+  background: rgba(255,255,255,0.85);
+  box-shadow: 0 2px 12px rgba(255,255,255,0.15);
+}
+
+.footer-pills {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0;
+  flex-shrink: 0;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: rgba(255,255,255,0.03);
+  color: rgba(255,255,255,0.35);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pill:hover {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.55);
+}
+
+.pill svg { width: 12px; height: 12px; }
+
+.typing-indicator {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 100px;
+  margin: 8px auto;
+  width: fit-content;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.4);
+}
+
+.typing-indicator.show { display: flex; }
+
+.typing-avatar {
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  background: rgba(0,212,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; font-weight: 600; color: #00D4FF;
+}
+
+.typing-dots { display: flex; gap: 3px; }
+
+.typing-dots span {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  animation: bounce 1.4s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(1) { animation-delay: 0s; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+}
+
+/* Command palette */
+.cmd-palette {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 12px;
+  right: 12px;
+  margin-bottom: 8px;
+  background: rgba(18,18,24,0.95);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  overflow: hidden;
+  z-index: 10;
+}
+
+.cmd-palette.show { display: block; }
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background 0.1s;
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.65);
+}
+
+.cmd-item:hover, .cmd-item.selected {
+  background: rgba(255,255,255,0.05);
+}
+
+.cmd-item .cmd-icon {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.06);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.cmd-item .cmd-label { font-weight: 500; }
+.cmd-item .cmd-desc { color: rgba(255,255,255,0.3); font-size: 0.75rem; margin-left: auto; }
+
+/* Voice orb */
+.voice-orb-container {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 0;
+}
+
+.voice-orb-container.show { display: flex; }
+.input-box.hidden { display: none; }
+
+#vOrb {
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 50px rgba(139,92,246,0.2);
+}
+
+#orbStatus {
+  margin-top: 1.2rem;
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.4);
+}
+</style>
+</head>
+<body>
+
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+
+<div class="container">
+  <div class="header">
+    <h1>How can I help today?</h1>
+    <div class="header-line"></div>
+    <p>Type a command or ask a question</p>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <div class="messages" id="messages"></div>
+    <div class="typing-indicator" id="typingIndicator">
+      <div class="typing-avatar">A</div>
+      <span>Thinking</span>
+      <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <div class="input-wrapper">
+    <div class="input-box" id="inputBox">
+      <textarea id="msgInput" rows="1" placeholder="Ask A.R.I.D.A anything..."></textarea>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="toolbar-btn" title="Attach file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <button class="toolbar-btn" id="cmdBtn" title="Commands">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </button>
+        </div>
+        <button class="send-btn" id="sendBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          Send
+        </button>
+      </div>
+      <div class="cmd-palette" id="cmdPalette">
+        <div class="cmd-item" data-cmd="play ">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          <span class="cmd-label">play</span>
+          <span class="cmd-desc">Play a song on YouTube</span>
+        </div>
+        <div class="cmd-item" data-cmd="open ">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+          <span class="cmd-label">open</span>
+          <span class="cmd-desc">Open a website</span>
+        </div>
+        <div class="cmd-item" data-cmd="search ">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+          <span class="cmd-label">search</span>
+          <span class="cmd-desc">Search the web</span>
+        </div>
+        <div class="cmd-item" data-cmd="what time is it">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <span class="cmd-label">what time is it</span>
+          <span class="cmd-desc">Get current time</span>
+        </div>
+        <div class="cmd-item" data-cmd="what's the date">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <span class="cmd-label">what's the date</span>
+          <span class="cmd-desc">Get today's date</span>
+        </div>
+        <div class="cmd-item" data-cmd="system info">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+          <span class="cmd-label">system info</span>
+          <span class="cmd-desc">System information</span>
+        </div>
+        <div class="cmd-item" data-cmd="remember ">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+          <span class="cmd-label">remember</span>
+          <span class="cmd-desc">Save a fact</span>
+        </div>
+        <div class="cmd-item" data-cmd="what do you know about me">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <span class="cmd-label">what do you know about me</span>
+          <span class="cmd-desc">Recall saved facts</span>
+        </div>
+        <div class="cmd-item" data-cmd="commands">
+          <div class="cmd-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
+          <span class="cmd-label">commands</span>
+          <span class="cmd-desc">List all commands</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-pills">
+    <div class="pill" data-cmd="play ">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Play
+    </div>
+    <div class="pill" data-cmd="search ">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Search
+    </div>
+    <div class="pill" data-cmd="open ">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      Open
+    </div>
+    <div class="pill" data-cmd="what time is it">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Time
+    </div>
+  </div>
+
+  <div class="voice-orb-container" id="voiceContainer">
+    <canvas id="vOrb" width="220" height="220"></canvas>
+    <p id="orbStatus">Click orb to start listening</p>
+  </div>
+</div>
+
+<script>
+const messagesEl = document.getElementById('messages');
+const chatArea = document.getElementById('chatArea');
+const msgInput = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+const cmdBtn = document.getElementById('cmdBtn');
+const cmdPalette = document.getElementById('cmdPalette');
+const typingIndicator = document.getElementById('typingIndicator');
+const inputBox = document.getElementById('inputBox');
+const voiceContainer = document.getElementById('voiceContainer');
+
+let isProcessing = false;
+let pendingMessages = [];
+let voiceEnabled = false;
+let lastRenderedContent = '';
+
+// Auto-resize textarea
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.style.height, 120) + 'px';
+  sendBtn.classList.toggle('active', msgInput.value.trim().length > 0);
+  if (msgInput.value.startsWith('/')) {
+    cmdPalette.classList.add('show');
+  } else {
+    cmdPalette.classList.remove('show');
+  }
+});
+
+msgInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+  if (e.key === 'Escape') {
+    cmdPalette.classList.remove('show');
+  }
+});
+
+sendBtn.addEventListener('click', sendMessage);
+
+cmdBtn.addEventListener('click', () => {
+  cmdPalette.classList.toggle('show');
+  msgInput.focus();
+});
+
+// Command palette
+document.querySelectorAll('.cmd-item').forEach(item => {
+  item.addEventListener('click', () => {
+    msgInput.value = item.dataset.cmd;
+    msgInput.focus();
+    cmdPalette.classList.remove('show');
+    sendBtn.classList.add('active');
+    msgInput.style.height = 'auto';
+  });
+});
+
+// Footer pills
+document.querySelectorAll('.pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    msgInput.value = pill.dataset.cmd;
+    msgInput.focus();
+    sendBtn.classList.add('active');
+  });
+});
+
+function sendMessage() {
+  const text = msgInput.value.trim();
+  if (!text || isProcessing) return;
+
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  sendBtn.classList.remove('active');
+  cmdPalette.classList.remove('show');
+
+  isProcessing = true;
+  showTyping(true);
+
+  // Send to Streamlit — Python will update messages and rerun
+  if (window.parent && window.parent.Streamlit) {
+    window.parent.Streamlit.setComponentValue(text);
+  }
+}
+
+function addMessage(role, content) {
+  const msg = document.createElement('div');
+  msg.className = `message ${role}`;
+  const avatar = role === 'user' ? 'U' : 'A';
+  msg.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-content">${escapeHtml(content)}</div>
+  `;
+  messagesEl.appendChild(msg);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function showTyping(show) {
+  typingIndicator.classList.toggle('show', show);
+  if (show) chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+// Voice orb
+let orbAc, orbAn, orbSr, orbStream, orbRun = false, orbAf, orbSv = 0, orbH = 190, orbP = 0;
+
+function initOrb() {
+  const c = document.getElementById('vOrb');
+  if (!c) return;
+  const x = c.getContext('2d');
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function drawOrb(v) {
+    orbP += 0.015;
+    orbH = 190 + Math.sin(orbP * 0.3) * 20;
+    const cx = 110, cy = 110, br = 65;
+    orbSv = lerp(orbSv, v * 2.5, 0.12);
+    x.clearRect(0, 0, 220, 220);
+
+    for (let i = 3; i >= 0; i--) {
+      const r = br + orbSv * (15 + i * 8) + Math.sin(orbP + i) * 4;
+      const a = 0.08 - i * 0.015;
+      x.beginPath();
+      for (let j = 0; j <= 64; j++) {
+        const an = (j / 64) * Math.PI * 2;
+        const n = Math.sin(an * 3 + orbP * 2) * (4 + orbSv * 8) +
+                  Math.sin(an * 5 + orbP * 1.5) * (2 + orbSv * 4) +
+                  Math.cos(an * 2 + orbP) * 3;
+        const px = cx + Math.cos(an) * (r + n);
+        const py = cy + Math.sin(an) * (r + n);
+        j === 0 ? x.moveTo(px, py) : x.lineTo(px, py);
+      }
+      x.closePath();
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r + 25);
+      g.addColorStop(0, `hsla(${orbH},80%,55%,${a + 0.1})`);
+      g.addColorStop(0.5, `hsla(${orbH + 20},70%,45%,${a})`);
+      g.addColorStop(1, `hsla(${orbH + 40},60%,35%,0)`);
+      x.fillStyle = g;
+      x.fill();
+    }
+
+    const cr = br * 0.4 + orbSv * 6;
+    const cg = x.createRadialGradient(cx, cy, 0, cx, cy, cr);
+    cg.addColorStop(0, `hsla(${orbH},90%,70%,0.35)`);
+    cg.addColorStop(1, `hsla(${orbH},70%,45%,0)`);
+    x.beginPath();
+    x.arc(cx, cy, cr, 0, Math.PI * 2);
+    x.fillStyle = cg;
+    x.fill();
+
+    const gr = br + orbSv * 25 + 15;
+    const gg = x.createRadialGradient(cx, cy, br * 0.3, cx, cy, gr);
+    gg.addColorStop(0, `hsla(${orbH},80%,60%,${0.05 + orbSv * 0.08})`);
+    gg.addColorStop(1, `hsla(${orbH},80%,50%,0)`);
+    x.beginPath();
+    x.arc(cx, cy, gr, 0, Math.PI * 2);
+    x.fillStyle = gg;
+    x.fill();
+  }
+
+  function idle() {
+    if (orbRun) return;
+    orbP += 0.008;
+    drawOrb(Math.sin(orbP) * 0.08 + 0.05);
+    orbAf = requestAnimationFrame(idle);
+  }
+  idle();
+
+  c.onclick = async () => {
+    const status = document.getElementById('orbStatus');
+    if (orbRun) {
+      orbRun = false;
+      if (orbSr) orbSr.disconnect();
+      if (orbStream) orbStream.getTracks().forEach(t => t.stop());
+      status.textContent = 'Click orb to start listening';
+      idle();
+      return;
+    }
+    try {
+      orbStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      orbAc = new (window.AudioContext || window.webkitAudioContext)();
+      orbAn = orbAc.createAnalyser();
+      orbAn.fftSize = 256;
+      orbSr = orbAc.createMediaStreamSource(orbStream);
+      orbSr.connect(orbAn);
+      const da = new Uint8Array(orbAn.frequencyBinCount);
+      orbRun = true;
+      status.textContent = 'Listening...';
+      cancelAnimationFrame(orbAf);
+      (function lp() {
+        if (!orbRun) return;
+        orbAn.getByteFrequencyData(da);
+        let sm = 0;
+        for (let i = 0; i < da.length; i++) sm += da[i];
+        drawOrb(sm / da.length / 255);
+        orbAf = requestAnimationFrame(lp);
+      })();
+    } catch (e) {
+      status.textContent = 'Mic access denied';
+    }
+  };
+}
+
+// Streamlit communication
+let lastRenderedCount = 0;
+
+function renderAllMessages(msgs) {
+  messagesEl.innerHTML = '';
+  msgs.forEach(m => {
+    const msg = document.createElement('div');
+    msg.className = `message ${m.role}`;
+    const avatar = m.role === 'user' ? 'U' : 'A';
+    msg.innerHTML = `
+      <div class="msg-avatar">${avatar}</div>
+      <div class="msg-content">${escapeHtml(m.content)}</div>
+    `;
+    messagesEl.appendChild(msg);
+  });
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function onRender(event) {
+  const data = event.detail;
+  if (data.args) {
+    const msgs = data.args.messages || [];
+    const ve = data.args.voice_enabled || false;
+
+    // Handle voice toggle
+    if (ve !== voiceEnabled) {
+      voiceEnabled = ve;
+      if (voiceEnabled) {
+        inputBox.classList.add('hidden');
+        voiceContainer.classList.add('show');
+        initOrb();
+      } else {
+        inputBox.classList.remove('hidden');
+        voiceContainer.classList.remove('show');
+      }
+    }
+
+    // Re-render all messages from Python state
+    if (msgs.length !== lastRenderedCount || (msgs.length > 0 && msgs[msgs.length - 1].content !== lastRenderedContent)) {
+      showTyping(false);
+      isProcessing = false;
+      renderAllMessages(msgs);
+      lastRenderedCount = msgs.length;
+      lastRenderedContent = msgs.length > 0 ? msgs[msgs.length - 1].content : '';
+    }
+  }
+
+  if (window.parent && window.parent.Streamlit) {
+    window.parent.Streamlit.setFrameHeight(Math.max(600, window.innerHeight));
+  }
+}
+
+window.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'streamlit:render') {
+    onRender(event);
+  }
+});
+
+// Initial render check
+if (window.parent && window.parent.Streamlit) {
+  window.parent.Streamlit.setFrameHeight(600);
+}
+</script>
+</body>
+</html>
