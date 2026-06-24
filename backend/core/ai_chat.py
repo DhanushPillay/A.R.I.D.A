@@ -1,5 +1,5 @@
 from openai import OpenAI
-from .config import GROQ_API_KEY, GROQ_MODEL_REASONING, GROQ_MODEL_FAST
+from .config import GROQ_API_KEY, GROQ_MODELS, TASK_KEYWORDS
 
 
 class AIChatHandler:
@@ -38,6 +38,16 @@ NEVER SAY:
 
 Keep responses short and natural — like a quick text, not a paragraph."""
 
+    CODING_PROMPT = """You are A.R.I.D.A, an expert coding assistant. You write clean, efficient code.
+
+RULES:
+- Always use proper code blocks with language tags (```python, ```javascript, etc.)
+- Explain your approach briefly before the code
+- If debugging, explain the root cause first, then the fix
+- Use modern best practices and conventions
+- If the user doesn't specify a language, infer from context or ask
+- Keep explanations concise — let the code speak for itself"""
+
     SEARCH_PROMPT = """You have been given web search results to help answer the user's question.
 Use these search results to provide an accurate, current answer. Cite sources naturally.
 If the search results don't contain enough info, say so honestly."""
@@ -49,6 +59,14 @@ If the search results don't contain enough info, say so honestly."""
         "complex", "difficult", "hard", "problem", "solve",
     ]
 
+    UNCERTAINTY_SIGNALS = [
+        "i'm not sure", "i don't know", "i'm not familiar",
+        "i don't have information", "i'm unable to",
+        "i cannot find", "i can't find", "i don't have that info",
+        "not certain", "i can't answer", "i'm not certain",
+        "i don't recall", "not aware of", "no information",
+    ]
+
     def __init__(self):
         self.client = None
         if GROQ_API_KEY:
@@ -57,18 +75,38 @@ If the search results don't contain enough info, say so honestly."""
                 base_url="https://api.groq.com/openai/v1",
             )
 
-    def _needs_thinking(self, message: str) -> bool:
+    def _detect_task(self, message: str) -> str:
         msg_lower = message.lower()
-        return any(kw in msg_lower for kw in self.THINKING_KEYWORDS)
+        for task, keywords in TASK_KEYWORDS.items():
+            if any(kw in msg_lower for kw in keywords):
+                return task
+        if any(kw in msg_lower for kw in self.THINKING_KEYWORDS):
+            return "reasoning"
+        return "chat"
 
-    def chat(self, message: str, history: list[dict] = None, search_context: str = None) -> str:
+    def _resolve_model(self, task: str, model_mode: str | None) -> str:
+        if model_mode and model_mode != "auto":
+            return GROQ_MODELS.get(model_mode, GROQ_MODELS["fast"])
+        task_model = GROQ_MODELS.get(task)
+        if task_model:
+            return task_model
+        return GROQ_MODELS["fast"]
+
+    def _signals_uncertainty(self, response: str) -> bool:
+        response_lower = response.lower()
+        return any(signal in response_lower for signal in self.UNCERTAINTY_SIGNALS)
+
+    def chat(self, message: str, history: list[dict] = None, search_context: str = None, model_mode: str | None = None) -> tuple[str, str]:
         if not self.client:
-            return self._fallback_response(message)
+            return self._fallback_response(message), "none"
 
-        needs_think = self._needs_thinking(message)
+        task = self._detect_task(message)
+        model = self._resolve_model(task, model_mode)
 
         try:
             system_content = self.SYSTEM_PROMPT
+            if task == "coding":
+                system_content = self.CODING_PROMPT
             if search_context:
                 system_content += "\n\n" + self.SEARCH_PROMPT + "\n\nSEARCH RESULTS:\n" + search_context
 
@@ -79,45 +117,33 @@ If the search results don't contain enough info, say so honestly."""
 
             messages.append({"role": "user", "content": message})
 
-            if needs_think:
-                response = self._reasoning_chat(messages)
-            else:
-                response = self._fast_chat(messages)
-
-            return response
+            response = self._call_model(messages, model)
+            return response, model
 
         except Exception as e:
-            return f"I encountered an error: {str(e)}"
+            return f"I encountered an error: {str(e)}", model
 
-    def _reasoning_chat(self, messages: list[dict]) -> str:
+    def _call_model(self, messages: list[dict], model: str) -> str:
+        is_reasoning = model in ("openai/gpt-oss-120b", "qwen-qwq-32b")
         try:
-            response = self.client.chat.completions.create(
-                model=GROQ_MODEL_REASONING,
-                messages=messages,
-                max_tokens=4096,
-                temperature=0.6,
-                top_p=0.95,
-                extra_body={
-                    "reasoning_effort": "high",
-                },
-            )
+            kwargs = {
+                "model": model,
+                "messages": messages,
+                "max_tokens": 4096 if is_reasoning else 1024,
+                "temperature": 0.6 if is_reasoning else 0.7,
+            }
+            if is_reasoning:
+                kwargs["top_p"] = 0.95
+                kwargs["extra_body"] = {"reasoning_effort": "high"}
+
+            response = self.client.chat.completions.create(**kwargs)
             return response.choices[0].message.content
 
         except Exception:
-            return self._fast_chat(messages)
-
-    def _fast_chat(self, messages: list[dict]) -> str:
-        try:
-            response = self.client.chat.completions.create(
-                model=GROQ_MODEL_FAST,
-                messages=messages,
-                max_tokens=1024,
-                temperature=0.7,
-            )
-            return response.choices[0].message.content
-
-        except Exception as e:
-            return f"I encountered an error: {str(e)}"
+            fallback = GROQ_MODELS["fast"]
+            if model != fallback:
+                return self._call_model(messages, fallback)
+            return f"I encountered an error connecting to the AI service."
 
     def _fallback_response(self, message: str) -> str:
         message_lower = message.lower()
