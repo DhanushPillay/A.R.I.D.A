@@ -25,19 +25,21 @@ interface ChatApiResponse {
   intent: string;
   actions: ChatAction[];
   conversationId: string;
+  searchedWeb: boolean;
+  model: string;
 }
 
 type SearchMode = "auto" | "search" | "deep_research";
-type ModelMode = "fast" | "reasoning";
+type ModelMode = "auto" | "fast" | "reasoning" | "coding" | "writing";
 
 export function ChatLayout() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [searchMode, setSearchMode] = useState<SearchMode>("auto");
   const [modelMode, setModelMode] = useState<ModelMode>("fast");
   const [abortController, setAbortController] = useState<AbortController | null>(null);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     fetchConversations();
@@ -80,6 +82,7 @@ export function ChatLayout() {
   const sendMessage = useCallback(async (message: string): Promise<string> => {
     const controller = new AbortController();
     setAbortController(controller);
+    setSearching(true);
 
     try {
       const res = await fetch("/api/chat", {
@@ -88,7 +91,7 @@ export function ChatLayout() {
         body: JSON.stringify({
           message,
           conversationId: activeId,
-          searchMode,
+          modelMode,
         }),
         signal: controller.signal,
       });
@@ -111,8 +114,9 @@ export function ChatLayout() {
       return data.response;
     } finally {
       setAbortController(null);
+      setSearching(false);
     }
-  }, [activeId, searchMode]);
+  }, [activeId, modelMode]);
 
   const handleStop = () => {
     abortController?.abort();
@@ -184,8 +188,7 @@ export function ChatLayout() {
           messages={messages}
           setMessages={setMessages}
           conversationId={activeId}
-          searchMode={searchMode}
-          setSearchMode={setSearchMode}
+          searching={searching}
           modelMode={modelMode}
           setModelMode={setModelMode}
           onStop={handleStop}
