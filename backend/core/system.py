@@ -79,3 +79,18 @@ Usage: {disk_percent}%
 
         except Exception:
             return "Unable to read battery information."
+
+    def get_network_info(self) -> str:
+        try:
+            net_io = psutil.net_io_counters()
+            bytes_sent = net_io.bytes_sent / (1024**2)
+            bytes_recv = net_io.bytes_recv / (1024**2)
+
+            info = f"""Network Information:
+-------------------
+Sent: {bytes_sent:.1f} MB
+Received: {bytes_recv:.1f} MB"""
+            return info.strip()
+
+        except Exception as e:
+            return f"Error getting network info: {str(e)}"
