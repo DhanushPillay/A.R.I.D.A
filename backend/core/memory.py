@@ -190,3 +190,18 @@ class MemoryHandler:
                 history.append({"role": msg["role"], "content": msg["content"]})
             return history
         return []
+
+    def get_memory_stats(self) -> dict:
+        """Get memory usage statistics."""
+        data = self._load_data()
+        facts_count = len(data.get("facts", []))
+        conversations_count = len(data.get("conversations", []))
+        total_messages = sum(
+            len(conv.get("messages", []))
+            for conv in data.get("conversations", [])
+        )
+        return {
+            "facts": facts_count,
+            "conversations": conversations_count,
+            "total_messages": total_messages,
+        }
