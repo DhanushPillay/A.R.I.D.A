@@ -64,6 +64,8 @@ class ChatRequest(BaseModel):
 class ChatAction(BaseModel):
     type: str
     url: str = ""
+    command: str = ""
+    result: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -73,6 +75,7 @@ class ChatResponse(BaseModel):
     conversationId: str = ""
     searchedWeb: bool = False
     model: str = ""
+    toolExecuted: bool = False
 
 
 class TranscribeResponse(BaseModel):
@@ -174,6 +177,7 @@ def _handle_chat(req: ChatRequest) -> ChatResponse:
     search_context = None
     searched = False
     used_model = ""
+    tool_executed = False
 
     # Auto-create conversation if none provided
     if not conv_id:
@@ -206,18 +210,33 @@ def _handle_chat(req: ChatRequest) -> ChatResponse:
         response = commands.get_commands()
     elif intent == Intent.AI_CHAT:
         history = memory.get_conversation_history(conv_id)
-        response, used_model = ai_chat.chat(req.message, history, model_mode=req.modelMode)
+        response, used_model, tool_actions = ai_chat.chat(
+            req.message, history, model_mode=req.modelMode
+        )
+
+        # Map tool_actions to ChatAction objects
+        if tool_actions:
+            tool_executed = True
+            for ta in tool_actions:
+                action_type = f"tool_{ta['tool']}"
+                actions.append(ChatAction(
+                    type=action_type,
+                    command=str(ta.get("arguments", {})),
+                    result=ta.get("result", ""),
+                ))
 
         if ai_chat._signals_uncertainty(response):
             try:
                 search_context, did_search = web_search.search_and_summarize(req.message)
                 if did_search:
-                    response, used_model = ai_chat.chat(req.message, history, search_context, model_mode=req.modelMode)
+                    response, used_model, _ = ai_chat.chat(
+                        req.message, history, search_context, model_mode=req.modelMode
+                    )
                     searched = True
             except Exception:
                 pass
     else:
-        response, used_model = ai_chat.chat(req.message, model_mode=req.modelMode)
+        response, used_model, _ = ai_chat.chat(req.message, model_mode=req.modelMode)
 
     # Save messages to conversation
     memory.save_message_to_conversation(conv_id, "user", req.message)
@@ -230,6 +249,7 @@ def _handle_chat(req: ChatRequest) -> ChatResponse:
         conversationId=conv_id,
         searchedWeb=searched if intent == Intent.AI_CHAT else False,
         model=used_model,
+        toolExecuted=tool_executed,
     )
 
 

@@ -1,5 +1,7 @@
+import json
 from openai import OpenAI
 from .config import GROQ_API_KEY, GROQ_MODELS, TASK_KEYWORDS
+from .tools import TOOLS, execute_tool
 
 
 class AIChatHandler:
@@ -29,6 +31,15 @@ WHEN SEARCH RESULTS ARE PROVIDED:
 - If search results conflict, mention the different perspectives
 - Always prefer current information from search over your training data
 - Keep the conversational tone — don't sound like you're reading a report
+
+LOCAL COMPUTER CONTROL:
+You have access to tools for controlling the user's computer.
+- When asked to open an app, use the open_application tool
+- When asked to open a folder/drive, use the open_file_explorer tool
+- When asked to run a command, use the run_command tool
+- When asked to open a website, use the open_website tool
+- When asked to search for files, use the search_files tool
+- Always confirm what you did after executing a tool
 
 NEVER SAY:
 - "As an AI" or "I'm an AI assistant"
@@ -96,9 +107,14 @@ If the search results don't contain enough info, say so honestly."""
         response_lower = response.lower()
         return any(signal in response_lower for signal in self.UNCERTAINTY_SIGNALS)
 
-    def chat(self, message: str, history: list[dict] = None, search_context: str = None, model_mode: str | None = None) -> tuple[str, str]:
+    def chat(self, message: str, history: list[dict] = None, search_context: str = None, model_mode: str | None = None, enable_tools: bool = True) -> tuple[str, str, list[dict]]:
+        """Chat with tool-calling support.
+
+        Returns:
+            tuple of (response_text, model_name, tool_actions)
+        """
         if not self.client:
-            return self._fallback_response(message), "none"
+            return self._fallback_response(message), "none", []
 
         task = self._detect_task(message)
         model = self._resolve_model(task, model_mode)
@@ -117,13 +133,92 @@ If the search results don't contain enough info, say so honestly."""
 
             messages.append({"role": "user", "content": message})
 
-            response = self._call_model(messages, model)
-            return response, model
+            # Tool-calling loop
+            tool_actions = []
+            tools = TOOLS if enable_tools else None
+
+            for _ in range(5):  # Max 5 tool iterations
+                response = self._call_model_with_tools(messages, model, tools)
+
+                # Check if model wants to call tools
+                if response.tool_calls:
+                    # Add assistant message with tool calls
+                    messages.append({
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": response.tool_calls,
+                    })
+
+                    # Execute each tool call
+                    for tc in response.tool_calls:
+                        func_name = tc.function.name
+                        try:
+                            func_args = json.loads(tc.function.arguments)
+                        except json.JSONDecodeError:
+                            func_args = {}
+
+                        result = execute_tool(func_name, func_args)
+                        tool_actions.append({
+                            "tool": func_name,
+                            "arguments": func_args,
+                            "result": result,
+                        })
+
+                        # Add tool result to messages
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tc.id,
+                            "content": result,
+                        })
+
+                    # Continue loop — model will generate final response
+                    continue
+
+                # No tool calls — return final text response
+                return response.content or "", model, tool_actions
+
+            # If we hit the loop limit, get final response without tools
+            final_response = self._call_model(messages, model)
+            return final_response, model, tool_actions
 
         except Exception as e:
-            return f"I encountered an error: {str(e)}", model
+            return f"I encountered an error: {str(e)}", model, []
+
+    def _call_model_with_tools(self, messages: list[dict], model: str, tools: list[dict] = None):
+        """Call model with optional tool support. Returns response object."""
+        is_reasoning = model in ("openai/gpt-oss-120b", "qwen-qwq-32b")
+        try:
+            kwargs = {
+                "model": model,
+                "messages": messages,
+                "max_tokens": 4096 if is_reasoning else 1024,
+                "temperature": 0.6 if is_reasoning else 0.7,
+            }
+            if is_reasoning:
+                kwargs["top_p"] = 0.95
+                kwargs["extra_body"] = {"reasoning_effort": "high"}
+
+            if tools:
+                kwargs["tools"] = tools
+                kwargs["tool_choice"] = "auto"
+
+            response = self.client.chat.completions.create(**kwargs)
+            return response.choices[0].message
+
+        except Exception:
+            # Fallback to fast model without tools
+            fallback = GROQ_MODELS["fast"]
+            if model != fallback:
+                return self._call_model_with_tools(messages, fallback, tools)
+            # Last resort — return a simple text response
+            class SimpleMessage:
+                def __init__(self):
+                    self.content = "I encountered an error connecting to the AI service."
+                    self.tool_calls = None
+            return SimpleMessage()
 
     def _call_model(self, messages: list[dict], model: str) -> str:
+        """Call model without tools. Returns text response."""
         is_reasoning = model in ("openai/gpt-oss-120b", "qwen-qwq-32b")
         try:
             kwargs = {
