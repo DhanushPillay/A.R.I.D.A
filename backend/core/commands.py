@@ -6,6 +6,8 @@ class CommandListHandler:
         "what time is it": "Get the current time",
         "what's the date": "Get today's date",
         "system info": "Show hardware and OS information",
+        "battery info": "Show battery status (laptops)",
+        "network info": "Show network usage statistics",
         "remember [fact]": "Save something to memory",
         "what do I like": "Recall what you've told me",
         "what do you know about me": "See all stored memories",
