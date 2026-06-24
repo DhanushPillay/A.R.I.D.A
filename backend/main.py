@@ -1,9 +1,11 @@
 import sys
 import os
+import traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
 import tempfile
@@ -24,6 +26,14 @@ from core import (
 from core.command_parser import Intent
 
 app = FastAPI(title="A.R.I.D.A API")
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request, exc):
+    tb = traceback.format_exc()
+    with open(os.path.join(os.path.dirname(__file__), "chat_error.log"), "w") as f:
+        f.write(f"Request: {request.method} {request.url}\n{tb}")
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,7 +58,7 @@ web_search = WebSearchHandler()
 class ChatRequest(BaseModel):
     message: str
     conversationId: str | None = None
-    searchMode: str = "auto"  # "auto", "search", "deep_research"
+    modelMode: str | None = None
 
 
 class ChatAction(BaseModel):
@@ -61,6 +71,8 @@ class ChatResponse(BaseModel):
     intent: str
     actions: list[ChatAction] = []
     conversationId: str = ""
+    searchedWeb: bool = False
+    model: str = ""
 
 
 class TranscribeResponse(BaseModel):
@@ -145,10 +157,23 @@ def delete_conversation(conv_id: str):
 
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
+    try:
+        return _handle_chat(req)
+    except Exception as e:
+        tb = traceback.format_exc()
+        with open(os.path.join(os.path.dirname(__file__), "chat_error.log"), "w") as f:
+            f.write(tb)
+        traceback.print_exc()
+        raise
+
+
+def _handle_chat(req: ChatRequest) -> ChatResponse:
     intent, query = parser.parse(req.message)
     actions = []
     conv_id = req.conversationId or ""
     search_context = None
+    searched = False
+    used_model = ""
 
     # Auto-create conversation if none provided
     if not conv_id:
@@ -180,58 +205,32 @@ def chat(req: ChatRequest):
     elif intent == Intent.COMMANDS:
         response = commands.get_commands()
     elif intent == Intent.AI_CHAT:
-        # Handle search modes
-        if req.searchMode == "search":
-            search_context = web_search.search_and_summarize(req.message)
-        elif req.searchMode == "deep_research":
-            search_context = web_search.deep_research(req.message)
-        elif req.searchMode == "auto":
-            # Auto-detect if query needs web search
-            if _needs_web_search(req.message):
-                search_context = web_search.search_and_summarize(req.message)
-
         history = memory.get_conversation_history(conv_id)
-        response = ai_chat.chat(req.message, history, search_context)
+        response, used_model = ai_chat.chat(req.message, history, model_mode=req.modelMode)
+
+        if ai_chat._signals_uncertainty(response):
+            try:
+                search_context, did_search = web_search.search_and_summarize(req.message)
+                if did_search:
+                    response, used_model = ai_chat.chat(req.message, history, search_context, model_mode=req.modelMode)
+                    searched = True
+            except Exception:
+                pass
     else:
-        response = ai_chat.chat(req.message)
+        response, used_model = ai_chat.chat(req.message, model_mode=req.modelMode)
 
     # Save messages to conversation
     memory.save_message_to_conversation(conv_id, "user", req.message)
     memory.save_message_to_conversation(conv_id, "assistant", response)
 
-    return ChatResponse(response=response, intent=intent.value, actions=actions, conversationId=conv_id)
-
-
-def _needs_web_search(message: str) -> bool:
-    """Detect if a query likely needs current web information."""
-    msg_lower = message.lower()
-
-    # Questions that usually need current info
-    question_patterns = [
-        r"^(who|what|when|where|how|why)\s+",
-        r"current\s",
-        r"latest\s",
-        r"recent\s",
-        r"today\s",
-        r"now\s",
-        r"202[4-9]",
-        r"203[0-9]",
-    ]
-
-    for pattern in question_patterns:
-        if __import__("re").search(pattern, msg_lower):
-            return True
-
-    # Topics that change frequently
-    trending_topics = [
-        "news", "stock", "price", "weather", "score",
-        "election", "president", "release", "update",
-        "launch", "event", "happening", "trending",
-    ]
-    if any(topic in msg_lower for topic in trending_topics):
-        return True
-
-    return False
+    return ChatResponse(
+        response=response,
+        intent=intent.value,
+        actions=actions,
+        conversationId=conv_id,
+        searchedWeb=searched if intent == Intent.AI_CHAT else False,
+        model=used_model,
+    )
 
 
 # ─── Commands & Memory ───────────────────────────────────
