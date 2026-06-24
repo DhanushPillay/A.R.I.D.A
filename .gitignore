@@ -37,3 +37,7 @@ memory/*.json
 
 # TypeScript build info
 frontend/tsconfig.tsbuildinfo
+
+# Logs
+*.log
+backend/*.log
